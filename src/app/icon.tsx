@@ -1,12 +1,9 @@
 import { ImageResponse } from "next/og";
 
-// Replaces the default Next.js favicon with the brand mark — Hostinger
-// violet rounded square + white chat-square glyph — matching the
-// sidebar logo in `src/components/layout/sidebar.tsx`. Next.js renders
-// this at build time and auto-injects <link rel="icon"> into <head>.
-//
-// This route takes precedence over src/app/favicon.ico, which is the
-// Next.js default and can stay on disk harmlessly (or be removed).
+// Brand mark: white chat bubble with a deep-violet "R" on the
+// product's primary violet. Square at every size so it reads as an
+// app icon and a favicon; Next.js renders it at build time and
+// injects <link rel="icon"> into <head>.
 
 export const runtime = "edge";
 export const size = { width: 32, height: 32 };
@@ -22,22 +19,46 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#7c3aed", // primary (Hostinger-aligned purple)
+          background: "#4c1d95",
           borderRadius: 6,
         }}
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 22,
+            height: 19,
+            background: "#ffffff",
+            borderRadius: 5,
+            position: "relative",
+          }}
         >
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
+          <div
+            style={{
+              position: "absolute",
+              left: 4,
+              bottom: -3,
+              width: 7,
+              height: 7,
+              background: "#ffffff",
+              transform: "rotate(45deg)",
+              borderRadius: 1,
+            }}
+          />
+          <span
+            style={{
+              color: "#4c1d95",
+              fontSize: 13,
+              fontWeight: 800,
+              lineHeight: 1,
+              marginTop: -1,
+            }}
+          >
+            R
+          </span>
+        </div>
       </div>
     ),
     { ...size },

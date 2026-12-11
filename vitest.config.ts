@@ -1,9 +1,16 @@
 import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
 
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
-    alias: { "@app-messages": new URL("./messages/en.json", import.meta.url).pathname },
+    // `new URL(...).pathname` yields "/C:/…" on Windows, which Node
+    // can't resolve; fileURLToPath normalises it to a real path.
+    alias: {
+      "@app-messages": fileURLToPath(
+        new URL("./messages/en.json", import.meta.url),
+      ),
+    },
   },
   test: {
     environment: "node",
