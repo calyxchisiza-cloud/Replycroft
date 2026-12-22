@@ -1,29 +1,57 @@
 import { createServerClient } from '@supabase/ssr'
+import type { User } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
+
+const AUTH_TIMEOUT_MS = 5000
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) => request.cookies.set(name, value))
-          supabaseResponse = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          )
-        },
-      },
-    }
-  )
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-  const { data: { user } } = await supabase.auth.getUser()
+  let user: User | null = null
+
+  // If Supabase env vars are missing/misconfigured, skip auth resolution
+  // instead of hanging until the platform kills the middleware (504).
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error('[middleware] Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY')
+  } else {
+    const supabase = createServerClient(
+      supabaseUrl,
+      supabaseAnonKey,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll()
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) => request.cookies.set(name, value))
+            supabaseResponse = NextResponse.next({ request })
+            cookiesToSet.forEach(({ name, value, options }) =>
+              supabaseResponse.cookies.set(name, value, options)
+            )
+          },
+        },
+      }
+    )
+
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
+    try {
+      const getUserPromise = supabase.auth.getUser()
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Supabase auth.getUser() timed out')), AUTH_TIMEOUT_MS)
+      })
+      const { data } = await Promise.race([getUserPromise, timeoutPromise])
+      user = data.user
+    } catch (error) {
+      // Fail open on auth lookup errors/timeouts so the site doesn't 504.
+      // Protected routes will redirect as unauthenticated; public routes remain reachable.
+      console.error('[middleware] Auth check failed, continuing without user:', error)
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId)
+    }
+  }
 
   // getUser() transparently refreshes an expired access token, which
   // ROTATES the refresh token and writes the new cookies onto
