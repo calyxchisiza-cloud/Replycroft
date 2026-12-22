@@ -33,6 +33,10 @@ export async function middleware(request: NextRequest) {
             )
           },
         },
+        global: {
+          fetch: (input, init) =>
+            fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(AUTH_TIMEOUT_MS) }),
+        },
       }
     )
 
